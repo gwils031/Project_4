@@ -57,11 +57,54 @@ def LocalStiffnessAssemblyTruss(bar):
 
 # local element stiffness matrix for a frame element
 def LocalStiffnessAssemblyFrame(beam):
-    # COMPLETE THIS PORTION OF THE CODE
-    # REFER TO the function
-    #       LocalStiffnessAssemblyTruss
-    # for guidance
-    return
+    # create matrix of zeros to populate
+    local_stiffness = np.zeros([6,6])
+
+    # terms used in the stiffness matrix
+    A = beam.A
+    E = beam.E
+    I = beam.I
+    L = beam.Length()
+
+    # transformation from local to global coordinate system
+    [lambdax, lambday] = beam.LambdaTerms()
+
+    # common stiffness coefficients
+    a = A * E / L
+    b = 12 * E * I / L**3
+    c = 6 * E * I / L**2
+    d = 4 * E * I / L
+    e = 2 * E * I / L
+
+    # fill the upper-right triangle of the matrix (Eq. 16-10)
+    local_stiffness[0,0] = a * lambdax**2 + b * lambday**2
+    local_stiffness[0,1] = (a - b) * lambdax * lambday
+    local_stiffness[0,2] = -c * lambday
+    local_stiffness[0,3] = -local_stiffness[0,0]
+    local_stiffness[0,4] = -local_stiffness[0,1]
+    local_stiffness[0,5] = -c * lambday
+    local_stiffness[1,1] = a * lambday**2 + b * lambdax**2
+    local_stiffness[1,2] = c * lambdax
+    local_stiffness[1,3] = -local_stiffness[0,1]
+    local_stiffness[1,4] = -local_stiffness[1,1]
+    local_stiffness[1,5] = c * lambdax
+    local_stiffness[2,2] = d
+    local_stiffness[2,3] = c * lambday
+    local_stiffness[2,4] = -c * lambdax
+    local_stiffness[2,5] = e
+    local_stiffness[3,3] = local_stiffness[0,0]
+    local_stiffness[3,4] = local_stiffness[0,1]
+    local_stiffness[3,5] = c * lambday
+    local_stiffness[4,4] = local_stiffness[1,1]
+    local_stiffness[4,5] = -c * lambdax
+    local_stiffness[5,5] = d
+
+    # make symmetric (fill in the rest)
+    for i in range(0,6):
+        for j in range(i+1,6):
+            local_stiffness[j,i] = local_stiffness[i,j]
+
+    return local_stiffness
 
 # transform from local stiffness indices to global stiffness indices
 def LocalToGlobalIndexing(bar):
